@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نسبة — تغيير حجم الصور</title>
+<style>
+  :root { --bg:#0b1220; --card:#141d2f; --line:#243149; --ink:#e8eefc; --dim:#93a3bd; --accent:#34d399; --warn:#fbbf24; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI", Tahoma, sans-serif; }
+  header { padding:24px 32px 6px; }
+  h1 { margin:0; font-size:26px; letter-spacing:.5px; }
+  p.sub { margin:6px 0 0; color:var(--dim); font-size:14px; }
+  main { padding:16px 32px 28px; display:grid; gap:18px; grid-template-columns:1fr 330px; align-items:start; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .drop { border:2px dashed var(--line); border-radius:12px; padding:22px; text-align:center; color:var(--dim); font-size:14px; transition:.15s; }
+  .drop.over { border-color:var(--accent); color:var(--ink); background:#0f1b2c; }
+  .drop b { color:var(--ink); }
+  .linkbtn { background:none; border:none; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; padding:0; }
+  .list { margin-top:14px; display:flex; flex-direction:column; gap:10px; }
+  .row { display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--line); border-radius:12px; background:#0e1726; }
+  .thumb { width:56px; height:56px; border-radius:8px; object-fit:cover; background:#0b1220; flex:none; }
+  .meta { flex:1; min-width:0; }
+  .name { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .facts { color:var(--dim); font-size:12.5px; margin-top:3px; }
+  .facts .arrow { color:var(--accent); margin:0 6px; }
+  .tag { display:inline-block; font-size:11.5px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--dim); margin-inline-start:6px; }
+  .tag.ok { color:var(--accent); border-color:#1d4d3d; }
+  .tag.same { color:var(--warn); border-color:#4d3f1d; }
+  .btn { border:1px solid var(--line); background:#0e1726; color:var(--ink); border-radius:10px; padding:9px 14px; font-size:13.5px; cursor:pointer; }
+  .btn:hover { border-color:var(--accent); }
+  .btn.icon { padding:7px 10px; }
+  .primary { width:100%; padding:13px; border-radius:11px; border:none; background:var(--accent); color:#04231a; font-weight:700; font-size:15px; cursor:pointer; }
+  .primary:disabled { opacity:.45; cursor:default; }
+  .ghost { width:100%; margin-top:10px; padding:11px; border-radius:11px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; }
+  aside label { display:block; color:var(--dim); font-size:13px; margin:14px 0 6px; }
+  aside label:first-child { margin-top:0; }
+  input[type=number], select { width:100%; padding:11px; border-radius:10px; border:1px solid var(--line); background:#0e1726; color:var(--ink); font-size:15px; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .mode { padding:10px 6px; border-radius:10px; border:1px solid var(--line); background:transparent; color:var(--dim); font-size:13.5px; cursor:pointer; }
+  .mode.on { background:var(--accent); border-color:var(--accent); color:#04231a; font-weight:700; }
+  .check { display:flex; align-items:center; gap:8px; color:var(--dim); font-size:13px; margin-top:14px; cursor:pointer; }
+  .check input { accent-color:var(--accent); width:16px; height:16px; }
+  .summary { margin-top:12px; font-size:13px; color:var(--dim); min-height:34px; line-height:1.6; }
+  .summary b { color:var(--ink); }
+  footer { padding:0 32px 26px; color:#5f7292; font-size:12.5px; }
+  .empty { color:#5f7292; font-size:13px; text-align:center; padding:18px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>نسبة</h1>
+  <p class="sub">تغيير حجم الصور وتحويل صيغتها بالجملة، قبل رفعها على موقع أو إرسالها.</p>
+</header>
+<main>
+  <section class="card">
+    <div class="drop" id="drop">
+      <b>اسحب الصور هنا</b> أو <button class="linkbtn" id="pick">اختر من الجهاز</button>
+      <div style="margin-top:6px;font-size:12.5px">JPG · PNG · WebP · GIF (أول صورة)</div>
+      <input id="file" type="file" accept="image/*" multiple hidden>
+    </div>
+    <div class="list" id="list"><div class="empty" id="empty">لا صور بعد. أضف صورًا لترى حجمها قبل وبعد.</div></div>
+  </section>
+
+  <aside class="card">
+    <label>طريقة التغيير</label>
+    <div class="modes" id="modes"></div>
+
+    <label id="valueLabel">العرض المطلوب (بكسل)</label>
+    <input id="value" type="number" min="1" step="10" value="1200">
+
+    <label>الصيغة الناتجة</label>
+    <select id="format">
+      <option value="keep">كما هي</option>
+      <option value="image/jpeg">JPEG</option>
+      <option value="image/png">PNG</option>
+      <option value="image/webp">WebP</option>
+    </select>
+
+    <label>الجودة <span id="qualityValue" style="color:var(--ink)">82%</span></label>
+    <input id="quality" type="range" min="40" max="100" step="1" value="82">
+
+    <label class="check"><input type="checkbox" id="upscale"> تكبير الصور الصغيرة</label>
+
+    <button class="primary" id="run" style="margin-top:18px" disabled>نفّذ على الكل</button>
+    <button class="ghost" id="downloadAll" hidden>نزّل النتائج كلها</button>
+    <div class="summary" id="summary"></div>
+  </aside>
+</main>
+<footer>الصور لا تغادر جهازك: كل المعالجة تحدث داخل البرنامج نفسه.</footer>
+
+<script src="nisba.js"></script>
+<script>
+(function () {
+  'use strict';
+  var MODES = [
+    { id: 'width', label: 'بالعرض', unit: 'العرض المطلوب (بكسل)' },
+    { id: 'height', label: 'بالطول', unit: 'الطول المطلوب (بكسل)' },
+    { id: 'percent', label: 'بالنسبة', unit: 'النسبة من الأصل (%)' },
+    { id: 'max', label: 'أطول ضلع', unit: 'أطول ضلع (بكسل)' }
+  ];
+  var items = [];
+  var results = [];
+  var mode = 'width';
+  var seq = 0;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var list = $('list'), empty = $('empty'), summary = $('summary');
+  var runBtn = $('run'), allBtn = $('downloadAll');
+
+  function renderModes() {
+    $('modes').innerHTML = '';
+    MODES.forEach(function (m) {
+      var b = document.createElement('button');
+      b.className = 'mode' + (m.id === mode ? ' on' : '');
+      b.textContent = m.label;
+      b.onclick = function () { mode = m.id; renderModes(); syncLabel(); };
+      $('modes').appendChild(b);
+    });
+  }
+  function syncLabel() {
+    var m = MODES.filter(function (x) { return x.id === mode; })[0];
+    $('valueLabel').textContent = m.unit;
+  }
+
+  function settings() {
+    return {
+      mode: mode,
+      value: Number($('value').value),
+      format: $('format').value,
+      quality: Nisba.clampQuality($('quality').value),
+      upscale: $('upscale').checked
+    };
+  }
+
+  function addFiles(files) {
+    var added = [];
+    Array.prototype.forEach.call(files, function (file) {
+      if (!file.type || file.type.indexOf('image/') !== 0) return;
+      var item = { id: ++seq, file: file, name: file.name, size: file.size, url: URL.createObjectURL(file), w: 0, h: 0 };
+      items.push(item);
+      added.push(item);
+      var img = new Image();
+      img.onload = function () { item.w = img.naturalWidth; item.h = img.naturalHeight; drawRow(item.id); updateSummary(); };
+      img.src = item.url;
+    });
+    added.forEach(function (item) { drawRow(item.id); });
+    updateSummary();
+  }
+
+  function rowOf(id) {
+    return list.querySelector('[data-id="' + id + '"]');
+  }
+
+  function drawRow(id) {
+    var item = items.filter(function (x) { return x.id === id; })[0];
+    if (!item) return;
+    var row = rowOf(id);
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'row';
+      row.dataset.id = String(id);
+      list.appendChild(row);
+    }
+    var result = results.filter(function (r) { return r.id === id; })[0];
+    var facts;
+    if (result) {
+      var save = Nisba.savedPercent(item.size, result.size);
+      facts = '<span class="arrow">←</span>' + dims(result.w, result.h) +
+        ' · ' + Nisba.formatBytes(result.size) +
+        '<span class="tag ' + (save > 0 ? 'ok' : 'same') + '">' + (save > 0 ? 'أصغر ' + save + '%' : 'نفس الحجم') + '</span>';
+    } else {
+      facts = (item.w ? dims(item.w, item.h) + ' · ' : '') + Nisba.formatBytes(item.size);
+    }
+    row.innerHTML =
+      '<img class="thumb" src="' + (result ? result.url : item.url) + '" alt="">' +
+      '<div class="meta"><div class="name">' + escapeHtml(result ? result.name : item.name) + '</div>' +
+      '<div class="facts">' + facts + '</div></div>' +
+      (result
+        ? '<button class="btn" data-dl="' + id + '">تنزيل</button>'
+        : '<button class="btn icon" data-del="' + id + '" title="إزالة">✕</button>');
+    empty.hidden = items.length > 0;
+  }
+
+  function dims(w, h) {
+    return '<span dir="ltr">' + w + '×' + h + '</span>';
+  }
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function updateSummary() {
+    runBtn.disabled = items.length === 0;
+    var before = Nisba.totalBytes(items);
+    var done = results.length;
+    if (!done) {
+      summary.innerHTML = items.length ? '<b>' + items.length + '</b> صورة · الحجم ' + Nisba.formatBytes(before) : '';
+      allBtn.hidden = true;
+      return;
+    }
+    var after = Nisba.totalBytes(results);
+    var save = Nisba.savedPercent(before, after);
+    summary.innerHTML = '<b>' + items.length + '</b> صورة · قبل ' + Nisba.formatBytes(before) + ' · بعد <b>' + Nisba.formatBytes(after) + '</b>' +
+      (save > 0 ? ' · توفير ' + save + '%' : '') + (done < items.length ? ' · تم ' + done + ' من ' + items.length : '');
+    allBtn.hidden = done === 0;
+  }
+
+  function targetMime(item, s) {
+    if (s.format !== 'keep') return s.format;
+    return item.file.type && item.file.type.indexOf('image/') === 0 ? item.file.type : 'image/png';
+  }
+
+  function processOne(item, s) {
+    return createImageBitmap(item.file).then(function (bitmap) {
+      var target = Nisba.computeTarget(bitmap.width, bitmap.height, s);
+      var canvas = document.createElement('canvas');
+      canvas.width = target.width;
+      canvas.height = target.height;
+      var ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bitmap, 0, 0, target.width, target.height);
+      if (typeof bitmap.close === 'function') bitmap.close();
+      var mime = targetMime(item, s);
+      var quality = (mime === 'image/png') ? undefined : s.quality;
+      return new Promise(function (resolve, reject) {
+        canvas.toBlob(function (blob) {
+          if (!blob) return reject(new Error('تعذّر إنتاج الصورة'));
+          resolve({
+            id: item.id,
+            blob: blob,
+            url: URL.createObjectURL(blob),
+            size: blob.size,
+            w: target.width,
+            h: target.height,
+            name: Nisba.outputName(item.name, blob.type || mime)
+          });
+        }, mime, quality);
+      });
+    });
+  }
+
+  function runAll() {
+    var s = settings();
+    results.forEach(function (r) { URL.revokeObjectURL(r.url); });
+    results = [];
+    runBtn.disabled = true;
+    runBtn.textContent = 'جاري التنفيذ…';
+    var chain = Promise.resolve();
+    items.forEach(function (item) {
+      chain = chain.then(function () {
+        return processOne(item, s).then(function (res) {
+          results.push(res);
+          drawRow(item.id);
+          updateSummary();
+        }).catch(function () { drawRow(item.id); });
+      });
+    });
+    return chain.then(function () {
+      runBtn.disabled = false;
+      runBtn.textContent = 'نفّذ على الكل';
+      updateSummary();
+    });
+  }
+
+  function download(result) {
+    var a = document.createElement('a');
+    a.href = result.url;
+    a.download = result.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  list.addEventListener('click', function (event) {
+    var del = event.target.closest('[data-del]');
+    var dl = event.target.closest('[data-dl]');
+    if (del) {
+      var id = Number(del.dataset.del);
+      var item = items.filter(function (x) { return x.id === id; })[0];
+      if (item) URL.revokeObjectURL(item.url);
+      items = items.filter(function (x) { return x.id !== id; });
+      var row = rowOf(id);
+      if (row) row.remove();
+      updateSummary();
+    }
+    if (dl) {
+      var rid = Number(dl.dataset.dl);
+      var result = results.filter(function (r) { return r.id === rid; })[0];
+      if (result) download(result);
+    }
+  });
+
+  $('pick').onclick = function () { $('file').click(); };
+  $('file').onchange = function (event) { addFiles(event.target.files); event.target.value = ''; };
+  var drop = $('drop');
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault();
+    drop.classList.remove('over');
+    if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+  });
+  $('quality').oninput = function () { $('qualityValue').textContent = $('quality').value + '%'; };
+  $('format').onchange = function () {
+    $('quality').parentElement.style.opacity = ($('format').value === 'image/png') ? '.45' : '1';
+  };
+  runBtn.onclick = runAll;
+  allBtn.onclick = function () { results.forEach(function (r, i) { setTimeout(function () { download(r); }, i * 350); }); };
+
+  renderModes();
+  syncLabel();
+
+  // The demo builds a few sample pictures in the page and runs them through the same
+  // pipeline as any other picture, so the screenshot shows real output.
+  if (location.search.indexOf('demo=1') >= 0) {
+    $('value').value = '1200';
+    mode = 'width';
+    renderModes();
+    syncLabel();
+    var samples = [
+      ['sample-01.png', 2400, 1600, '#1b2b4a', '#34d399'],
+      ['sample-02.png', 1600, 1600, '#2a1b3a', '#f472b6'],
+      ['sample-03.png', 1200, 900, '#3a2a12', '#fbbf24'],
+      ['sample-04.png', 900, 1200, '#123a33', '#22d3ee']
+    ];
+    Promise.all(samples.map(function (s) {
+      return new Promise(function (resolve) {
+        var canvas = document.createElement('canvas');
+        canvas.width = s[1];
+        canvas.height = s[2];
+        var ctx = canvas.getContext('2d');
+        var gradient = ctx.createLinearGradient(0, 0, s[1], s[2]);
+        gradient.addColorStop(0, s[3]);
+        gradient.addColorStop(1, s[4]);
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, s[1], s[2]);
+        ctx.globalAlpha = 0.16;
+        for (var i = 0; i < 7; i += 1) {
+          ctx.beginPath();
+          ctx.arc(s[1] * (0.15 + i * 0.11), s[2] * (0.25 + (i % 3) * 0.22), Math.min(s[1], s[2]) * (0.05 + i * 0.012), 0, Math.PI * 2);
+          ctx.fillStyle = i % 2 ? '#ffffff' : '#000000';
+          ctx.fill();
+        }
+        canvas.toBlob(function (blob) {
+          resolve(new File([blob], s[0], { type: 'image/png' }));
+        }, 'image/png');
+      });
+    })).then(function (files) {
+      addFiles(files);
+      return new Promise(function (resolve) { setTimeout(resolve, 500); });
+    }).then(runAll);
+  }
+
+})();
+</script>
+</body>
+</html>
