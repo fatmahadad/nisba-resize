@@ -1,0 +1,11 @@
+{
+  "name": "nisba-resize",
+  "version": "1.0.0",
+  "description": "A desktop batch image resizer and format converter.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test"
+  },
+  "license": "MIT"
+}
